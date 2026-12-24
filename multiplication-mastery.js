@@ -40,6 +40,9 @@
         masteryTeachingHint: document.getElementById('masteryTeachingHint'),
         masteryHintBtn: document.getElementById('masteryHintBtn'),
         masteryVoiceBtn: document.getElementById('masteryVoiceBtn'),
+        masteryPauseBtn: document.getElementById('masteryPauseBtn'),
+        masteryResumeBtn: document.getElementById('masteryResumeBtn'),
+        masteryEndSessionBtn: document.getElementById('masteryEndSessionBtn'),
         masteryClearBtn: document.getElementById('masteryClearBtn'),
         masteryBackspaceBtn: document.getElementById('masteryBackspaceBtn'),
         masterySubmitBtn: document.getElementById('masterySubmitBtn'),
@@ -68,10 +71,14 @@
         questionStartedAt: 0,
         pausedStartedAt: null,
         pausedDurationMs: 0,
+        sessionPaused: false,
         questionLocked: false,
         sessionStats: [],
-        voiceRecognizer: null
+        voiceRecognizer: null,
+        sessionEndReason: null
     };
+
+    const LAST_PROFILE_KEY = 'multiplicationMastery.lastProfile';
 
     const modeNames = {
         smart_practice: 'Smart',
@@ -97,6 +104,22 @@
     function setSetupError(message) {
         ui.masterySetupError.textContent = message || '';
         ui.masterySetupError.classList.toggle('show', !!message);
+    }
+
+    function saveLastProfile(profileId) {
+        try {
+            localStorage.setItem(LAST_PROFILE_KEY, profileId);
+        } catch (_error) {
+            // Ignore storage errors.
+        }
+    }
+
+    function loadLastProfile() {
+        try {
+            return localStorage.getItem(LAST_PROFILE_KEY) || 'default-student';
+        } catch (_error) {
+            return 'default-student';
+        }
     }
 
     function normalizeProfileName(value) {
@@ -194,7 +217,10 @@
     }
 
     function nextQuestion() {
+        if (state.sessionPaused) return;
         const question = engine.nextQuestion(state.profileId, state.sessionId);
+        const activeSessionBeforeEnd = engine.activeSessions[state.sessionId];
+        state.sessionEndReason = activeSessionBeforeEnd ? activeSessionBeforeEnd.lastEndReason : null;
         state.currentQuestion = question;
         state.answer = '';
         state.questionLocked = false;
@@ -204,7 +230,7 @@
         ui.masteryTeachingHint.classList.add('hidden');
 
         if (!question) {
-            finishSession(false);
+            finishSession(false, state.sessionEndReason);
             return;
         }
 
@@ -231,6 +257,10 @@
 
     function submitAttempt(inputMethod, recognitionFailure) {
         if (!state.currentQuestion || state.questionLocked) return;
+        if (!recognitionFailure && state.answer.trim() === '') {
+            ui.masteryFeedback.textContent = 'Please enter an answer before submitting.';
+            return;
+        }
         state.questionLocked = true;
         const answerValue = state.answer === '' ? null : Number(state.answer);
 
@@ -245,6 +275,11 @@
 
         if (result && result.recognitionFailure) {
             ui.masteryFeedback.textContent = 'I could not hear that clearly. Try again with voice or keypad.';
+            state.questionLocked = false;
+            return;
+        }
+        if (result && result.invalidAnswer) {
+            ui.masteryFeedback.textContent = 'Please enter an answer before submitting.';
             state.questionLocked = false;
             return;
         }
@@ -276,7 +311,7 @@
         }
     }
 
-    function finishSession(interrupted) {
+    function finishSession(interrupted, endReason) {
         engine.endSession(state.profileId, state.sessionId, { interrupted: !!interrupted });
         const counted = state.sessionStats.filter((item) => Number.isFinite(item.responseMs));
         const answered = counted.length;
@@ -291,21 +326,29 @@
         })();
 
         ui.masteryResultAnswered.textContent = String(answered);
-        ui.masteryResultAccuracy.textContent = `${accuracy}%`;
+        ui.masteryResultAccuracy.textContent = answered ? `${accuracy}%` : 'N/A';
         ui.masteryResultMedianTime.textContent = `${(medianMs / 1000).toFixed(1)}s`;
-        if (accuracy >= 90) {
+        if (endReason === 'no_eligible_facts' || endReason === 'no_selectable_facts') {
+            ui.masteryResultMessage.textContent = 'No eligible multiplication facts match this setup. Adjust level, targeted options, or table overrides.';
+        } else if (accuracy >= 90) {
             ui.masteryResultMessage.textContent = 'You remembered that much faster today!';
         } else if (accuracy >= 70) {
             ui.masteryResultMessage.textContent = 'You’re getting stronger at these facts!';
         } else {
             ui.masteryResultMessage.textContent = 'Great effort — each session builds stronger memory.';
         }
+        state.sessionId = null;
+        state.currentQuestion = null;
+        state.sessionPaused = false;
+        state.questionLocked = false;
+        state.pausedStartedAt = null;
         showScreen(screens.masteryResult);
     }
 
     function renderDashboard() {
         const dashboard = engine.getDashboard(state.profileId);
         const analytics = engine.getParentAnalytics(state.profileId);
+        ui.masteryCellDetail.textContent = 'Select a fact in the grid to see details.';
         ui.masteryDashboardSummary.innerHTML = `
             <div>Mastered facts: <strong>${Math.round(dashboard.masteredPercentage * 100)}%</strong></div>
             <div>Fluent facts: <strong>${Math.round(dashboard.fluentPercentage * 100)}%</strong></div>
@@ -358,12 +401,17 @@
         if (error) return;
 
         state.profileId = profileId;
+        saveLastProfile(profileId);
         state.mode = options.mode;
         state.sessionId = engine.startSession(profileId, options);
         state.sessionStats = [];
         state.currentQuestion = null;
         state.answer = '';
+        state.sessionPaused = false;
+        state.sessionEndReason = null;
         updateAnswerDisplay();
+        ui.masteryPauseBtn.classList.remove('hidden');
+        ui.masteryResumeBtn.classList.add('hidden');
         ui.masterySessionBadge.textContent = modeNames[state.mode] || 'Smart';
         showScreen(screens.masteryPractice);
         if (fromDashboard) ui.masteryFeedback.textContent = 'Welcome back! Let’s keep your facts strong.';
@@ -371,7 +419,7 @@
     }
 
     function handleVisibilityChange() {
-        if (!state.sessionId || !state.currentQuestion) return;
+        if (!state.sessionId || !state.currentQuestion || state.sessionPaused) return;
         if (document.hidden && !state.pausedStartedAt) {
             state.pausedStartedAt = Date.now();
         } else if (!document.hidden && state.pausedStartedAt) {
@@ -413,6 +461,7 @@
         ui.backFromMasterySetupBtn.addEventListener('click', () => showScreen(screens.setup));
         ui.openMasteryDashboardBtn.addEventListener('click', () => {
             state.profileId = normalizeProfileName(ui.masteryProfileName.value);
+            saveLastProfile(state.profileId);
             renderDashboard();
             showScreen(screens.masteryDashboard);
         });
@@ -434,6 +483,11 @@
         });
         ui.masteryMode.addEventListener('change', updateModeDependentControls);
         ui.masteryTargetedType.addEventListener('change', updateModeDependentControls);
+        ui.masteryProfileName.addEventListener('change', () => {
+            const profileId = normalizeProfileName(ui.masteryProfileName.value);
+            ui.masteryProfileName.value = profileId;
+            saveLastProfile(profileId);
+        });
 
         ui.masteryNumButtons.forEach((button) => {
             button.addEventListener('click', () => {
@@ -461,6 +515,31 @@
             setTeachingHint(hint);
             ui.masteryFeedback.textContent = 'Hint shown. Try solving it now.';
         });
+        ui.masteryPauseBtn.addEventListener('click', () => {
+            if (!state.sessionId || state.sessionPaused) return;
+            state.sessionPaused = true;
+            state.pausedStartedAt = Date.now();
+            state.questionLocked = true;
+            ui.masteryFeedback.textContent = 'Session paused.';
+            ui.masteryPauseBtn.classList.add('hidden');
+            ui.masteryResumeBtn.classList.remove('hidden');
+        });
+        ui.masteryResumeBtn.addEventListener('click', () => {
+            if (!state.sessionId || !state.sessionPaused) return;
+            state.sessionPaused = false;
+            if (state.pausedStartedAt) {
+                state.pausedDurationMs += Date.now() - state.pausedStartedAt;
+                state.pausedStartedAt = null;
+            }
+            state.questionLocked = false;
+            ui.masteryFeedback.textContent = 'Session resumed. Continue when ready.';
+            ui.masteryPauseBtn.classList.remove('hidden');
+            ui.masteryResumeBtn.classList.add('hidden');
+        });
+        ui.masteryEndSessionBtn.addEventListener('click', () => {
+            if (!state.sessionId) return;
+            finishSession(true, 'ended_by_user');
+        });
 
         ui.masteryVoiceBtn.addEventListener('click', () => {
             if (!state.voiceRecognizer) return;
@@ -469,6 +548,7 @@
 
         document.addEventListener('keydown', (event) => {
             if (!screens.masteryPractice.classList.contains('active')) return;
+            if (state.sessionPaused) return;
             if (event.key >= '0' && event.key <= '9') {
                 if (!state.questionLocked && state.answer.length < 4) {
                     state.answer += event.key;
@@ -500,6 +580,9 @@
     }
 
     setupVoiceRecognition();
+    const initialProfile = normalizeProfileName(loadLastProfile());
+    ui.masteryProfileName.value = initialProfile;
+    state.profileId = initialProfile;
     bindEvents();
     updateModeDependentControls();
 }());

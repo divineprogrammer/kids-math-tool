@@ -258,8 +258,10 @@
                 pendingReinforcements: [],
                 reinforcementCountByFact: {},
                 introducedThisSession: {},
+                introducedCanonicalThisSession: {},
                 lastQuestion: null,
-                interrupted: false
+                interrupted: false,
+                lastEndReason: null
             };
             this.activeSessions[sessionId] = session;
             profile.sessions.push({
@@ -295,6 +297,9 @@
         }
 
         _isFactIntroduced(session, factRecord) {
+            if (session.settings.mode === 'targeted_practice' && session.settings.targeted) {
+                return true;
+            }
             const tables = session.settings.overrideTables && session.settings.overrideTables.length
                 ? session.settings.overrideTables
                 : this._currentLevelTables(session.settings.level);
@@ -373,6 +378,7 @@
             const session = this.activeSessions[sessionId];
             if (!session) return null;
             const now = this.clock();
+            session.lastEndReason = null;
             const dueReinforcement = session.pendingReinforcements.find((item) => item.notBeforeQuestion <= session.askedCount);
             if (dueReinforcement) {
                 const fact = profile.facts[dueReinforcement.factKey];
@@ -401,22 +407,34 @@
             }
 
             if (session.askedCount >= session.targetQuestionCount && !session.pendingReinforcements.length) {
+                session.lastEndReason = 'target_reached';
                 return null;
             }
 
             const eligibleFacts = this._eligibleFacts(profile, session, now);
-            if (!eligibleFacts.length) return null;
+            if (!eligibleFacts.length) {
+                session.lastEndReason = 'no_eligible_facts';
+                return null;
+            }
 
             const candidates = eligibleFacts
                 .map((fact) => {
                     const key = factKey(fact.firstOperand, fact.secondOperand);
                     const partner = profile.facts[factKey(fact.secondOperand, fact.firstOperand)];
                     const category = this._factCategory(fact, now);
-                    if (category === 'introduced' && session.introducedThisSession[key]) {
+                    const canonical = canonicalFactKey(fact.firstOperand, fact.secondOperand);
+                    const isBrandNewFact = fact.totalAttempts === 0;
+                    const introducedCanonicals = Object.keys(session.introducedCanonicalThisSession).length;
+                    if (
+                        isBrandNewFact &&
+                        !session.introducedCanonicalThisSession[canonical] &&
+                        introducedCanonicals >= this.config.session.maxNewFactsPerSession
+                    ) {
                         return null;
                     }
                     return {
                         key,
+                        canonical,
                         fact,
                         partner,
                         category,
@@ -425,18 +443,20 @@
                 })
                 .filter(Boolean);
 
-            if (!candidates.length) return null;
+            if (!candidates.length) {
+                session.lastEndReason = 'no_selectable_facts';
+                return null;
+            }
 
-            const introducedUsed = Object.keys(session.introducedThisSession).length;
-            const introducedCandidates = candidates.filter((candidate) => candidate.category === 'introduced');
-            const filteredCandidates = (introducedUsed >= this.config.session.maxNewFactsPerSession && introducedCandidates.length)
-                ? candidates.filter((candidate) => candidate.category !== 'introduced')
-                : candidates;
+            const selectionPool = candidates;
 
-            const category = this._chooseCategory(filteredCandidates, session, now);
-            const categoryCandidates = filteredCandidates.filter((candidate) => candidate.category === category);
-            const chosen = chooseWeighted(categoryCandidates.length ? categoryCandidates : filteredCandidates, (candidate) => candidate.priority, this.rng);
-            if (!chosen) return null;
+            const category = this._chooseCategory(selectionPool, session, now);
+            const categoryCandidates = selectionPool.filter((candidate) => candidate.category === category);
+            const chosen = chooseWeighted(categoryCandidates.length ? categoryCandidates : selectionPool, (candidate) => candidate.priority, this.rng);
+            if (!chosen) {
+                session.lastEndReason = 'no_selectable_facts';
+                return null;
+            }
 
             session.lastQuestion = {
                 factKey: chosen.key,
@@ -450,6 +470,9 @@
             session.askedByCategory[chosen.category]++;
             if (chosen.category === 'introduced') {
                 session.introducedThisSession[chosen.key] = true;
+                if (chosen.fact.totalAttempts === 0) {
+                    session.introducedCanonicalThisSession[chosen.canonical] = true;
+                }
             }
 
             return {
@@ -559,6 +582,10 @@
                 profile.updatedAt = now;
                 this._saveState();
                 return { counted: false, recognitionFailure: true };
+            }
+
+            if (attemptInput.answer === null || attemptInput.answer === undefined || attemptInput.answer === '') {
+                return { counted: false, invalidAnswer: true };
             }
 
             const correct = Number(attemptInput.answer) === fact.correctAnswer;

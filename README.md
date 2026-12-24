@@ -18,6 +18,7 @@ The app now includes a dedicated **Multiplication Mastery** module with adaptive
 - `multiplication-mastery.js` handles UI flow for:
   - Setup (mode, level, parent table override, targeted filters)
   - Practice (single-question input, timing, hints, keyboard + keypad, optional voice)
+  - Session controls (pause, resume, end session) without penalizing unanswered questions
   - Results summary
   - 10×10 mastery dashboard and parent analytics
 - Data persistence uses `localStorage` and is isolated by profile id.
@@ -40,6 +41,7 @@ The session engine then:
 - Uses weighted random selection within category to avoid predictable order
 - Prevents excessive consecutive repetition of the same canonical fact
 - Requeues incorrect facts after 2–4 unrelated questions
+- Returns explicit session-end reasons (target reached vs no eligible facts) for clear UI messaging
 
 ### Configurable defaults
 

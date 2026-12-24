@@ -287,6 +287,66 @@ tests.push(function voiceRecognitionFailureDoesNotAffectMastery() {
     assert.strictEqual(fact.totalAttempts, 0);
 });
 
+tests.push(function emptyAnswerIsRejectedWithoutAttempt() {
+    const { engine, clock } = createHarness();
+    const profileId = 'kid-p';
+    const sessionId = engine.startSession(profileId, { mode: 'smart_practice', level: 6 });
+    const result = runSmartAttempt(engine, profileId, sessionId, '7x8', null, 0, clock.now());
+    const fact = engine.exportState().profiles[profileId].facts['7x8'];
+    assert.strictEqual(result.counted, false);
+    assert.strictEqual(result.invalidAnswer, true);
+    assert.strictEqual(fact.totalAttempts, 0);
+});
+
+tests.push(function maxNewFactsDoesNotEndSessionPrematurely() {
+    const { engine, clock } = createHarness(() => 0.02);
+    const profileId = 'kid-q';
+    const config = mastery.createDefaultConfig();
+    config.session.maxNewFactsPerSession = 3;
+    const customEngine = mastery.createEngine({
+        storage: new MemoryStorage(),
+        clock: () => clock.now(),
+        rng: () => 0.02,
+        config
+    });
+    const sessionId = customEngine.startSession(profileId, { mode: 'smart_practice', level: 6, durationMinutes: 5 });
+    let asked = 0;
+    for (let i = 0; i < 10; i++) {
+        const q = customEngine.nextQuestion(profileId, sessionId);
+        if (!q) break;
+        asked++;
+        runSmartAttempt(customEngine, profileId, sessionId, q.factKey, q.answer, 2400, clock.now());
+        clock.addMinutes(1);
+    }
+    assert.ok(asked > 3);
+});
+
+tests.push(function targetedPracticeOverridesProgressionLevel() {
+    const { engine } = createHarness(() => 0.15);
+    const profileId = 'kid-r';
+    const sessionId = engine.startSession(profileId, {
+        mode: 'targeted_practice',
+        level: 1,
+        targeted: { kind: 'custom_facts', facts: ['9x9'] }
+    });
+    const q = engine.nextQuestion(profileId, sessionId);
+    assert.ok(q);
+    assert.strictEqual(q.factKey, '9x9');
+});
+
+tests.push(function noEligibleFactsProducesExplicitReason() {
+    const { engine } = createHarness();
+    const profileId = 'kid-s';
+    const sessionId = engine.startSession(profileId, {
+        mode: 'targeted_practice',
+        level: 1,
+        targeted: { kind: 'weak_only' }
+    });
+    const q = engine.nextQuestion(profileId, sessionId);
+    assert.strictEqual(q, null);
+    assert.strictEqual(engine.activeSessions[sessionId].lastEndReason, 'no_eligible_facts');
+});
+
 let passed = 0;
 for (const test of tests) {
     try {

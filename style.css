@@ -1253,6 +1253,18 @@ body::before {
     margin-bottom: 10px;
 }
 
+.mastery-session-controls {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.mastery-session-controls .result-button {
+    padding: 10px;
+    font-size: 0.95em;
+}
+
 .mastery-summary-grid {
     grid-template-columns: repeat(3, 1fr);
 }
@@ -1312,4 +1324,8 @@ body::before {
 
 .hidden {
     display: none !important;
+}
+
+.mastery-num-button {
+    color: #1a1a1a;
 }
