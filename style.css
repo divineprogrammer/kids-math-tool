@@ -1196,3 +1196,136 @@ body::before {
         margin-top: 15px;
     }
 }
+
+/* ===== MULTIPLICATION MASTERY MODULE ===== */
+.secondary-start {
+    margin-top: 10px;
+    background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+}
+
+.mastery-setup-buttons {
+    display: grid;
+    gap: 12px;
+    margin-top: 14px;
+}
+
+.table-selector {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.table-choice {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px;
+    border: 2px solid rgba(102, 126, 234, 0.2);
+    border-radius: 10px;
+    background: #fff;
+    font-weight: 700;
+}
+
+.mastery-feedback {
+    text-align: center;
+    color: #fff;
+    font-weight: 700;
+    margin-bottom: 10px;
+    min-height: 24px;
+}
+
+.mastery-teaching-hint {
+    background: rgba(255, 255, 255, 0.2);
+    border: 2px dashed rgba(255, 255, 255, 0.65);
+    border-radius: 12px;
+    padding: 12px;
+    color: #fff;
+    margin-bottom: 12px;
+    line-height: 1.4;
+}
+
+.mastery-input-toolbar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.mastery-session-controls {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.mastery-session-controls .result-button {
+    padding: 10px;
+    font-size: 0.95em;
+}
+
+.mastery-summary-grid {
+    grid-template-columns: repeat(3, 1fr);
+}
+
+.mastery-dashboard-summary {
+    background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(245, 87, 108, 0.08) 100%);
+    border: 2px solid rgba(102, 126, 234, 0.2);
+    border-radius: 16px;
+    padding: 15px;
+    margin-bottom: 14px;
+    font-weight: 700;
+}
+
+.mastery-grid {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 16px;
+}
+
+.mastery-grid-cell {
+    border: none;
+    border-radius: 8px;
+    padding: 8px 4px;
+    color: #223;
+    font-size: 0.84em;
+    font-weight: 700;
+    cursor: pointer;
+    min-height: 44px;
+}
+
+.mastery-grid-cell.mastery-new {
+    background: #d3d5db;
+}
+
+.mastery-grid-cell.mastery-needs-review,
+.mastery-grid-cell.mastery-learning {
+    background: #f7a8a8;
+}
+
+.mastery-grid-cell.mastery-developing {
+    background: #ffe59f;
+}
+
+.mastery-grid-cell.mastery-fluent {
+    background: #b7f0b3;
+}
+
+.mastery-grid-cell.mastery-mastered {
+    background: #6ecb7e;
+}
+
+.mastery-grid-cell:focus-visible,
+.mastery-grid-cell:hover {
+    outline: 3px solid rgba(102, 126, 234, 0.45);
+}
+
+.hidden {
+    display: none !important;
+}
+
+.mastery-num-button {
+    color: #1a1a1a;
+}
