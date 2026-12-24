@@ -84,6 +84,7 @@
             <div id="setupError" class="error-message"></div>
 
             <button id="startBtn" class="start-button">🚀 Start Practice 🚀</button>
+            <button id="openMasteryBtn" class="start-button secondary-start">🧠 Multiplication Mastery</button>
         </div>
     </div>
 
@@ -180,6 +181,193 @@
         </div>
     </div>
 
+    <!-- Multiplication Mastery Setup -->
+    <div id="masterySetupScreen" class="screen">
+        <div class="setup-container mastery-setup-container">
+            <div class="setup-header">
+                <h1 class="setup-title">🧠 Multiplication Mastery</h1>
+                <p class="setup-subtitle">Adaptive daily practice for automatic recall.</p>
+            </div>
+
+            <div class="setup-card">
+                <label class="section-label" for="masteryProfileName">👤 Student Profile</label>
+                <input id="masteryProfileName" class="field-input" type="text" value="default-student" aria-label="Student profile">
+            </div>
+
+            <div class="setup-card">
+                <label class="section-label" for="masteryMode">🎯 Learning Mode</label>
+                <select id="masteryMode" class="field-input">
+                    <option value="smart_practice">Smart Practice (Recommended)</option>
+                    <option value="rapid_recall">Rapid Recall</option>
+                    <option value="learn_mode">Learn Mode</option>
+                    <option value="targeted_practice">Targeted Practice</option>
+                </select>
+            </div>
+
+            <div class="setup-card">
+                <label class="section-label" for="masteryLevel">📈 Progression Level</label>
+                <select id="masteryLevel" class="field-input">
+                    <option value="1">Level 1 — 0 and 1 tables</option>
+                    <option value="2">Level 2 — 2 and 5 tables</option>
+                    <option value="3">Level 3 — 3 and 4 tables</option>
+                    <option value="4">Level 4 — 6 and 9 tables</option>
+                    <option value="5">Level 5 — 7 and 8 tables</option>
+                    <option value="6">Level 6 — all tables mixed</option>
+                </select>
+            </div>
+
+            <div class="setup-card">
+                <label class="section-label">🛠 Parent Overrides</label>
+                <label class="operation-pill">
+                    <input type="checkbox" id="masteryOverrideTablesCheck">
+                    <span class="pill-text">Choose specific tables manually</span>
+                </label>
+                <div id="masteryTableSelector" class="table-selector hidden">
+                    <label class="table-choice"><input type="checkbox" value="0">0</label>
+                    <label class="table-choice"><input type="checkbox" value="1">1</label>
+                    <label class="table-choice"><input type="checkbox" value="2">2</label>
+                    <label class="table-choice"><input type="checkbox" value="3">3</label>
+                    <label class="table-choice"><input type="checkbox" value="4">4</label>
+                    <label class="table-choice"><input type="checkbox" value="5">5</label>
+                    <label class="table-choice"><input type="checkbox" value="6">6</label>
+                    <label class="table-choice"><input type="checkbox" value="7">7</label>
+                    <label class="table-choice"><input type="checkbox" value="8">8</label>
+                    <label class="table-choice"><input type="checkbox" value="9">9</label>
+                </div>
+            </div>
+
+            <div class="setup-card" id="masteryTargetedCard">
+                <label class="section-label" for="masteryTargetedType">🎯 Targeted Practice Options</label>
+                <select id="masteryTargetedType" class="field-input">
+                    <option value="table">Single table</option>
+                    <option value="weak_only">Weak facts only</option>
+                    <option value="unmastered_only">Unmastered facts only</option>
+                    <option value="custom_facts">Custom facts list</option>
+                </select>
+                <div id="masteryTargetedTableWrap" class="setup-field">
+                    <label class="field-label" for="masteryTargetedTable">Table number (0-9)</label>
+                    <input id="masteryTargetedTable" class="field-input" type="number" min="0" max="9" value="7">
+                </div>
+                <div id="masteryTargetedCustomWrap" class="setup-field hidden">
+                    <label class="field-label" for="masteryTargetedFacts">Custom facts (example: 7x8,8x7,6x9)</label>
+                    <input id="masteryTargetedFacts" class="field-input" type="text" value="">
+                </div>
+            </div>
+
+            <div class="setup-card">
+                <label class="section-label" for="masteryDuration">⏱ Daily session length (minutes)</label>
+                <input id="masteryDuration" class="field-input" type="number" value="5" min="1" max="30">
+            </div>
+
+            <div id="masterySetupError" class="error-message"></div>
+
+            <div class="mastery-setup-buttons">
+                <button id="startMasteryBtn" class="start-button">Start Mastery Session</button>
+                <button id="openMasteryDashboardBtn" class="result-button setup-button">View Mastery Dashboard</button>
+                <button id="backFromMasterySetupBtn" class="result-button again-button">Back to Main Setup</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Multiplication Mastery Practice -->
+    <div id="masteryPracticeScreen" class="screen">
+        <div class="practice-header">
+            <div class="question-counter">
+                <span class="counter-label">Mastery Question</span>
+                <span class="counter-num"><span id="masteryQuestionNum">1</span> / <span id="masteryQuestionTotal">20</span></span>
+            </div>
+            <div class="progress-bar-container">
+                <div class="progress-bar" id="masteryProgressBar"></div>
+            </div>
+            <div class="timer-badge" id="masterySessionBadge">Smart</div>
+        </div>
+
+        <div class="practice-content">
+            <div class="expression-card">
+                <div class="expression" id="masteryExpression">7 × 8 = ?</div>
+            </div>
+
+            <div class="answer-bubble">
+                <span class="answer-label">Your Answer:</span>
+                <span class="answer-value" id="masteryAnswerValue">_</span>
+            </div>
+
+            <div id="masteryFeedback" class="mastery-feedback">Let’s warm up with a familiar one!</div>
+            <div id="masteryTeachingHint" class="mastery-teaching-hint hidden"></div>
+
+            <div class="mastery-input-toolbar">
+                <button id="masteryHintBtn" class="result-button setup-button">Hint</button>
+                <button id="masteryVoiceBtn" class="result-button again-button hidden">🎤 Voice</button>
+            </div>
+
+            <div class="numberpad">
+                <button class="pad-button mastery-num-button" data-num="1">1</button>
+                <button class="pad-button mastery-num-button" data-num="2">2</button>
+                <button class="pad-button mastery-num-button" data-num="3">3</button>
+                <button class="pad-button mastery-num-button" data-num="4">4</button>
+                <button class="pad-button mastery-num-button" data-num="5">5</button>
+                <button class="pad-button mastery-num-button" data-num="6">6</button>
+                <button class="pad-button mastery-num-button" data-num="7">7</button>
+                <button class="pad-button mastery-num-button" data-num="8">8</button>
+                <button class="pad-button mastery-num-button" data-num="9">9</button>
+                <button class="pad-button clear-button" id="masteryClearBtn">Clear</button>
+                <button class="pad-button mastery-num-button" data-num="0">0</button>
+                <button class="pad-button backspace-button" id="masteryBackspaceBtn">←</button>
+                <button class="pad-button submit-button" id="masterySubmitBtn">✓ Submit</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Multiplication Mastery Results -->
+    <div id="masteryResultScreen" class="screen">
+        <div class="result-container">
+            <div class="result-header">
+                <h1 class="result-title">Mastery Session Complete!</h1>
+            </div>
+            <div class="victory-card">
+                <div class="result-summary mastery-summary-grid">
+                    <div class="result-stat">
+                        <div class="stat-label">Answered</div>
+                        <div class="stat-value" id="masteryResultAnswered">0</div>
+                    </div>
+                    <div class="result-stat">
+                        <div class="stat-label">Accuracy</div>
+                        <div class="stat-value" id="masteryResultAccuracy">0%</div>
+                    </div>
+                    <div class="result-stat">
+                        <div class="stat-label">Median Time</div>
+                        <div class="stat-value" id="masteryResultMedianTime">0.0s</div>
+                    </div>
+                </div>
+                <div class="encouragement" id="masteryResultMessage">Great focus today!</div>
+            </div>
+            <div class="result-buttons">
+                <button id="masteryPracticeAgainBtn" class="result-button again-button">Start Another Smart Session</button>
+                <button id="masteryDashboardFromResultBtn" class="result-button setup-button">Open Mastery Dashboard</button>
+                <button id="masteryBackToSetupBtn" class="result-button setup-button">Back to Mastery Setup</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Multiplication Mastery Dashboard -->
+    <div id="masteryDashboardScreen" class="screen">
+        <div class="result-container">
+            <div class="result-header">
+                <h1 class="result-title">Multiplication Mastery Dashboard</h1>
+            </div>
+            <div class="mastery-dashboard-summary" id="masteryDashboardSummary"></div>
+            <div id="masteryGrid" class="mastery-grid" role="grid" aria-label="10 by 10 multiplication mastery grid"></div>
+            <div id="masteryCellDetail" class="review-item">Select a fact in the grid to see details.</div>
+            <div id="masteryParentAnalytics" class="result-review"></div>
+            <div class="result-buttons">
+                <button id="masteryStartSmartFromDashboardBtn" class="result-button again-button">Start Smart Practice</button>
+                <button id="masteryBackToSetupFromDashboardBtn" class="result-button setup-button">Back to Mastery Setup</button>
+            </div>
+        </div>
+    </div>
+
     <script src="script.js"></script>
+    <script src="multiplication-mastery-engine.js"></script>
+    <script src="multiplication-mastery.js"></script>
 </body>
 </html>

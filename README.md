@@ -2,6 +2,57 @@
 
 A colorful, child-friendly math practice web application built with vanilla HTML, CSS, and JavaScript.
 
+## Multiplication Mastery Module
+
+The app now includes a dedicated **Multiplication Mastery** module with adaptive learning for `0×0` through `9×9`.
+
+### Architecture (module-specific)
+
+- `multiplication-mastery-engine.js` contains deterministic, testable learning logic:
+  - Fact records for all 100 oriented facts (`a×b`) with commutative pairing (`a×b` ↔ `b×a`)
+  - Attempt history storage per student profile
+  - Mastery-state evaluation (`new`, `learning`, `developing`, `fluent`, `mastered`, `needs_review`)
+  - Spaced-review scheduling
+  - Error-driven reinforcement and in-session requeueing
+  - Adaptive weighted question selection with anti-repetition safeguards
+- `multiplication-mastery.js` handles UI flow for:
+  - Setup (mode, level, parent table override, targeted filters)
+  - Practice (single-question input, timing, hints, keyboard + keypad, optional voice)
+  - Results summary
+  - 10×10 mastery dashboard and parent analytics
+- Data persistence uses `localStorage` and is isolated by profile id.
+
+### Adaptive algorithm summary
+
+Each eligible fact gets a dynamic priority score based on:
+
+- Recent incorrect answers
+- Historical error rate
+- Slow median response times
+- Overdue review status
+- Time since last practice
+- Current mastery level
+- Commutative-pair signals
+
+The session engine then:
+
+- Chooses categories using flexible composition targets (weak/review/new/mastered)
+- Uses weighted random selection within category to avoid predictable order
+- Prevents excessive consecutive repetition of the same canonical fact
+- Requeues incorrect facts after 2–4 unrelated questions
+
+### Configurable defaults
+
+All parameters are configurable in `DEFAULT_CONFIG` inside `multiplication-mastery-engine.js`:
+
+- Recall thresholds (instant/fluent/developing/slow), with input-method adjustments
+- Mastery criteria (fluent count, distinct days, recent accuracy, median response-time cap, orientation requirement)
+- Review intervals (`0, 1, 3, 7, 14, 30, 60` days)
+- Session length, minimum/maximum question counts
+- New-fact cap per session
+- Category composition targets
+- Priority weights used by adaptive selection
+
 ## Quick Start
 
 Simply open `index.html` in your web browser:
